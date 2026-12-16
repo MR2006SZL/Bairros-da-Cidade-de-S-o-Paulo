@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard IDH — Bairros de São Paulo (1.200 Localidades)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200">
+  <!-- Notificação Toast Customizada -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+    <div class="bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-3 text-sm font-medium">
+      <span id="toast-icon" class="text-emerald-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+      </span>
+      <span id="toast-msg">Ação concluída!</span>
+    </div>
+  </div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-500 flex items-center justify-center text-white shadow-md shadow-indigo-500/20 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+            IDH dos Bairros de São Paulo
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Base completa: <span class="font-semibold text-indigo-600 dark:text-indigo-400">1.200 bairros</span>, 94 distritos e 32 subprefeituras
+          </p>
+        </div>
+      </div>
+
+      <!-- Botões de Ação do Cabeçalho -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Exportar CSV
+        </button>
+
+        <button id="btn-download-html" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+          Baixar HTML
+        </button>
+
+        <button id="btn-theme-toggle" type="button" aria-label="Alternar tema claro ou escuro" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+          <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Painel de Filtros -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 dark:border-slate-800">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+          Filtros & Busca Instantânea
+        </h2>
+        <button id="btn-reset-filters" type="button" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer">
+          Limpar todos os filtros
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Busca Textual -->
+        <div>
+          <label for="filter-search" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+            Buscar Bairro, Distrito ou Subprefeitura
+          </label>
+          <div class="relative">
+            <input id="filter-search" type="text" placeholder="Ex: Moema, Higienópolis, Lapa..." class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+        </div>
+
+        <!-- Filtro Subprefeitura -->
+        <div>
+          <label for="filter-subprefeitura" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+            Subprefeitura (32)
+          </label>
+          <select id="filter-subprefeitura" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+            <option value="">Todas as Subprefeituras</option>
+          </select>
+        </div>
+
+        <!-- Filtro Distrito -->
+        <div>
+          <label for="filter-distrito" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+            Distrito (94)
+          </label>
+          <select id="filter-distrito" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+            <option value="">Todos os Distritos</option>
+          </select>
+        </div>
+
+        <!-- Filtro Faixa PNUD -->
+        <div>
+          <label for="filter-faixa" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+            Faixa de IDH (PNUD)
+          </label>
+          <select id="filter-faixa" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+            <option value="">Todas as Faixas</option>
+            <option value="muito_alto">Muito Alto (≥ 0,800)</option>
+            <option value="alto">Alto (0,700 – 0,799)</option>
+            <option value="medio">Médio (0,600 – 0,699)</option>
+            <option value="baixo">Baixo (&lt; 0,600)</option>
+            <option value="sem_dado">Sem dado informado</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPIs Dinâmicos -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- KPI 1: Total Filtrado -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bairros Exibidos</p>
+          <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">1.200</p>
+          <p id="kpi-total-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">100% da base mapeada</p>
+        </div>
+        <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </div>
+      </div>
+
+      <!-- KPI 2: IDH Médio -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-start justify-between">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">IDH Médio (Seleção)</p>
+          <p id="kpi-avg" class="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">0,784</p>
+          <p id="kpi-avg-badge" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">Classificação: Alto</p>
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        </div>
+      </div>
+
+      <!-- KPI 3: Maior IDH -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-start justify-between">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Maior IDH</p>
+          <p id="kpi-max" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1">0,950</p>
+          <p id="kpi-max-name" class="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 truncate" title="">Higienópolis / Moema</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+        </div>
+      </div>
+
+      <!-- KPI 4: Menor IDH -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex items-start justify-between">
+        <div class="min-w-0 pr-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Menor IDH</p>
+          <p id="kpi-min" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1">0,590</p>
+          <p id="kpi-min-name" class="text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 truncate" title="">Riviera Paulista</p>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gráficos Interativos -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Gráfico 1: Distribuição por Faixa PNUD -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+        <div class="mb-3">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Distribuição por Faixa PNUD</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Quantidade de bairros por nível de desenvolvimento humano</p>
+        </div>
+        <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+          <canvas id="chart-faixas"></canvas>
+        </div>
+      </div>
+
+      <!-- Gráfico 2: Ranking de Subprefeituras -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white">IDH Médio por Subprefeitura</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Clique em uma barra para filtrar rapidamente a subprefeitura</p>
+          </div>
+          <select id="chart-sub-mode" class="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium">
+            <option value="all">Todas as Subprefeituras (32)</option>
+            <option value="top10">Top 10 Maiores Médias</option>
+            <option value="bottom10">Top 10 Menores Médias</option>
+          </select>
+        </div>
+        <div class="relative flex-1 min-h-[320px]">
+          <canvas id="chart-subprefeituras"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabela Completa de Bairros -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+      <!-- Barra de Controle da Tabela -->
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Lista Completa de Bairros e IDH</h3>
+          <p id="table-status" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Mostrando 1 a 50 de 1.200 bairros
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <label for="page-size" class="text-xs font-semibold text-slate-600 dark:text-slate-300">Exibir:</label>
+          <select id="page-size" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="25">25 por página</option>
+            <option value="50" selected>50 por página</option>
+            <option value="100">100 por página</option>
+            <option value="250">250 por página</option>
+            <option value="ALL">Mostrar todos os 1.200</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Wrapper Responsivo da Tabela -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 select-none">
+              <th class="py-3.5 px-4 w-14 text-center">#</th>
+              <th data-sort="bairro" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                <div class="flex items-center gap-1.5">
+                  <span>Bairro</span>
+                  <span class="sort-indicator text-slate-400" data-col="bairro">↕</span>
+                </div>
+              </th>
+              <th data-sort="distrito" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                <div class="flex items-center gap-1.5">
+                  <span>Distrito</span>
+                  <span class="sort-indicator text-slate-400" data-col="distrito">↕</span>
+                </div>
+              </th>
+              <th data-sort="distritoIdh" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                <div class="flex items-center gap-1.5">
+                  <span>IDH Distrito</span>
+                  <span class="sort-indicator text-slate-400" data-col="distritoIdh">↕</span>
+                </div>
+              </th>
+              <th data-sort="subprefeitura" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                <div class="flex items-center gap-1.5">
+                  <span>Subprefeitura</span>
+                  <span class="sort-indicator text-slate-400" data-col="subprefeitura">↕</span>
+                </div>
+              </th>
+              <th data-sort="idh" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 dark:hover:text-indigo-400 transition min-w-[180px]">
+                <div class="flex items-center gap-1.5">
+                  <span>IDH do Bairro</span>
+                  <span class="sort-indicator text-indigo-600 dark:text-indigo-400" data-col="idh">↓</span>
+                </div>
+              </th>
+              <th class="py-3.5 px-4">Faixa PNUD</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+            <!-- Linhas injetadas via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginação Inferior -->
+      <div id="pagination-bar" class="p-4 sm:p-5 border-t border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50/50 dark:bg-slate-900/50">
+        <div id="pagination-info" class="text-xs text-slate-500 dark:text-slate-400 font-medium">
+          Página 1 de 24
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-first-page" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+            « Primeira
+          </button>
+          <button id="btn-prev-page" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+            ‹ Anterior
+          </button>
+          <span id="page-indicator" class="px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
+            1 / 24
+          </span>
+          <button id="btn-next-page" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+            Próxima ›
+          </button>
+          <button id="btn-last-page" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition cursor-pointer">
+            Última »
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    Dashboard IDH São Paulo • Dados consolidados dos 32 arquivos oficiais de subprefeituras (1.200 bairros e 94 distritos).
+  </footer>
+
+  <script>
+    // =========================================================================
+    // BASE DE DADOS COMPLETA (1.200 BAIRROS, 94 DISTRITOS, 32 SUBPREFEITURAS)
+    // =========================================================================
+    const DATA = {"S":["Anhanguera","Butantã","Campo Limpo","Capela do Socorro","Casa Verde","Cidade Ademar","Cidade Tiradentes","Ermelino Matarazzo","Formosa","Freguesia","Guaianases","Ipiranga","Itaim Paulista","Itaquera","Jabaquara","Lapa","M'Boi Mirim","Mooca","Parelheiros","Penha","Pinheiros","Pirituba","Santana","Santo Amaro","Sapopemba","São Mateus","São Miguel","Sé","Tremembé","Vila Maria","Vila Mariana","Vila Prudente"],"D":[["Anhanguera",0,0.757],["Perus",0,0.757],["Morumbi",1,0.914],["Butantã",1,0.813],["Vila Sônia",1,0.8],["Rio Pequeno",1,0.798],["Raposo Tavares",1,0.771],["Vila Andrade",2,0.833],["Campo Limpo",2,0.772],["Capão Redondo",2,0.761],["Socorro",3,0.805],["Cidade Dutra",3,0.766],["Grajaú",3,0.736],["Casa Verde",4,0.798],["Limão",4,0.784],["Cachoeirinha",4,0.772],["Cidade Ademar",5,0.775],["Pedreira",5,0.755],["Cidade Tiradentes",6,0.749],["Ponte Rasa",7,0.78],["Ermelino Matarazzo",7,0.769],["Carrão",8,0.831],["Vila Formosa",8,0.824],["Aricanduva",8,0.788],["Freguesia do Ó",9,0.794],["Brasilândia",9,0.754],["Guaianases",10,0.752],["Lajeado",10,0.752],["Ipiranga",11,0.842],["Cursino",11,0.814],["Sacomã",11,0.782],["Vila Curuçá",12,0.758],["Itaim Paulista",12,null],["José Bonifácio",13,0.782],["Itaquera",13,0.774],["Parque do Carmo",13,0.772],["Cidade Líder",13,0.768],["Jabaquara",14,0.812],["Perdizes",15,0.882],["Lapa",15,0.866],["Vila Leopoldina",15,0.864],["Barra Funda",15,0.858],["Jaguaré",15,0.793],["Jaguara",15,0.783],["Jardim São Luís",16,0.762],["Jardim Ângela",16,0.742],["Tatuapé",17,0.864],["Mooca",17,0.838],["Belém",17,0.821],["Água Rasa",17,0.817],["Pari",17,0.81],["Brás",17,0.805],["Parelheiros",18,0.724],["Marsilac",18,0.665],["Penha",19,0.805],["Vila Matilde",19,0.792],["Artur Alvim",19,0.786],["Cangaíba",19,0.78],["Pinheiros",20,0.927],["Jardim Paulista",20,0.936],["Itaim Bibi",20,0.924],["Alto de Pinheiros",20,0.918],["Pirituba",21,0.782],["São Domingos",21,0.79],["Jaraguá",21,0.77],["Santana",22,0.844],["Santo Amaro",23,0.868],["Campo Belo",23,0.851],["Campo Grande",23,0.812],["Sapopemba",24,0.774],["São Mateus",25,0.766],["São Rafael",25,0.756],["Iguatemi",25,0.749],["São Miguel",26,0.778],["Vila Jacuí",26,0.761],["Jardim Helena",26,0.754],["Consolação",27,0.921],["Santa Cecília",27,0.893],["Bela Vista",27,0.89],["República",27,0.842],["Sé",27,0.838],["Liberdade",27,0.838],["Cambuci",27,0.835],["Bom Retiro",27,0.83],["Jaçanã",28,0.778],["Tremembé",28,0.776],["Vila Guilherme",29,0.803],["Vila Maria",29,0.786],["Vila Medeiros",29,0.774],["Moema",30,0.931],["Vila Mariana",30,0.921],["Saúde",30,0.885],["Vila Prudente",31,0.814],["São Lucas",31,0.792]],"B":[["Jardim Santa Fé",0,0.765],["Chácara Jaraguá",0,0.76],["Jardim Britânia",0,0.755],["Jardim Jaraguá",0,0.755],["Jardim Monte Belo",0,0.755],["Vila Sulina",0,0.755],["Parque Esperança",0,0.75],["Sítio Itaberaba",0,0.75],["Perus",1,0.765],["Jardim Adelfiore",1,0.76],["Vila Perus",1,0.76],["Jardim Russo",1,0.755],["Vila Santa Cruz",1,0.755],["Vila Fanton",1,0.75],["Vila Inácio",1,0.75],["Cidade Jardim",2,0.93],["Jardim Everest",2,0.925],["Jardim Panorama",2,0.925],["Jardim Guedala",2,0.92],["Paineiras do Morumbi",2,0.915],["Vila Progredior",2,0.915],["Jardim Morumbi",2,0.91],["Morumbi",2,0.91],["Jardim Sílvia",2,0.905],["Real Parque",2,0.9],["Vila Tramontano",2,0.885],["City Butantã",3,0.885],["Butantã",3,0.875],["Jardim Rizzo",3,0.825],["Vila Indiana",3,0.825],["Vila Pirajussara",3,0.82],["Jardim Adhemar de Barros",3,0.815],["Caxingui",3,0.81],["Vila Gomes",3,0.805],["Cj. Res. Butantã",3,0.8],["Jardim Peri Peri",3,0.8],["Jardim Bonfiglioli",3,0.79],["Cidade dos Bandeirantes",3,0.79],["Jardim Pinheiros",3,0.785],["Rolinópolis",3,0.785],["Instituto de Previdência",3,0.78],["Jardim Inah",4,0.835],["Ferreira",4,0.825],["Jardim Lar São Paulo",4,0.825],["Jardim Jussara",4,0.82],["Jardim Londrina",4,0.815],["Jardim Taboão",4,0.815],["Jardim Trussardi",4,0.815],["Vila Morse",4,0.815],["Jardim das Vertentes",4,0.805],["Jardim Alvorada",4,0.8],["Jardim Jucara",4,0.8],["Vila Albano",4,0.8],["Vila Sônia",4,0.795],["Jardim Celeste",4,0.785],["Jardim Monte Kemel",4,0.785],["Jardim Vazani",4,0.785],["Jardim Olympia",4,0.775],["Jardim Colombo",4,0.77],["Jardim Jaqueline",4,0.735],["Parque dos Princípes",5,0.83],["Jardim Ester Yolanda",5,0.82],["Cidade São Francisco",5,0.815],["Rio Pequeno",5,0.815],["Vila Nova Alba",5,0.815],["Vila Polopoli",5,0.815],["Vila Butantã",5,0.81],["Jardim Ester",5,0.805],["Vila Universitária",5,0.795],["Jardim D'Abril",5,0.79],["Jardim Sarah",5,0.79],["Vila Dalva",5,0.79],["Vila São Domingos",5,0.79],["Vila São Luís",5,0.79],["Jardim do Lago",5,0.785],["Jardim Esmeralda",5,0.785],["Jardim Ivana",5,0.785],["Jardim Maria Luiza",5,0.785],["Jardim Santos Dumont",5,0.785],["Vila Antônio",5,0.785],["Vila Tiradentes",5,0.785],["Educandário",6,0.785],["Jardim João XXIII",6,0.785],["Parque Ipê",6,0.785],["Jardim Arpoador",6,0.78],["Jardim Boa Vista",6,0.78],["Cj. Promorar Raposo Tavares",6,0.775],["Jardim Paulo VI",6,0.77],["Jardim Raposo Tavares",6,0.77],["Jardim Cambara",6,0.765],["Jardim Claúdia",6,0.765],["Jardim das Esmeraldas",6,0.765],["Jardim Dracena",6,0.765],["Jardim Guarau",6,0.765],["Jardim Rosa Maria",6,0.765],["Jardim Amaralina",6,0.76],["Jardim São Jorge",6,0.75],["Jardim Fonte do Morumbi",7,0.915],["Parque do Morumbi",7,0.91],["Jardim Ampliação",7,0.895],["Vila Suzana",7,0.89],["Jardim Parque Morumbi",7,0.885],["Paraíso do Morumbi",7,0.885],["Vila Andrade",7,0.875],["Fazenda Morumbi",7,0.865],["Jardim Vitória Régia",7,0.855],["Retiro Morumbi",7,0.845],["Paraisópolis",7,0.745],["Parque Munhoz",8,0.835],["Res. Morumbi",8,0.795],["Vila Pirajussara",8,0.795],["Jardim Bom Refúgio",8,0.79],["Jardim Martinica",8,0.79],["Jardim Nadir",8,0.79],["Jardim Maria Duarte",8,0.785],["Parque Arariba",8,0.785],["Parque Esmeralda",8,0.785],["Parque Flamengo",8,0.785],["Jardim Campo Limpo",8,0.78],["Jardim Catanduva",8,0.78],["Jardim Maria Virgínia",8,0.78],["Jardim Umarizal",8,0.78],["Parque Rebouças",8,0.78],["Jardim Ana Maria",8,0.775],["Jardim Paris",8,0.775],["Pirajussara",8,0.775],["Jardim Elizabeth",8,0.77],["Parque Regina",8,0.765],["Jardim Faria Lima",8,0.765],["Jardim Ingá",8,0.765],["Jardim Boa Esperança",8,0.76],["Jardim Olinda",8,0.76],["Jardim Piracuama",8,0.76],["Jardim São Roque",8,0.76],["Jardim Leônidas Moreira",8,0.755],["Jardim Rosana",8,0.755],["Vila Franca",8,0.75],["Jardim Umuarama",8,0.74],["Capão Redondo",9,0.785],["Jardim Germânia",9,0.78],["Jardim Ipê",9,0.775],["Jardim Sandra",9,0.775],["Parque Maria Helena",9,0.775],["Jardim Macedônia",9,0.77],["Jardim Mônica",9,0.77],["Cohab. Instituto Adventista",9,0.765],["Jardim Clarice",9,0.765],["Jardim Maracá",9,0.765],["Jardim Lídia",9,0.765],["Chácara Santa Maria",9,0.76],["Cidade Auxiliadora",9,0.76],["Jardim Amália",9,0.76],["Jardim São Bento Novo",9,0.76],["Jardim das Rosas",9,0.755],["Jardim do Colégio",9,0.755],["Jardim Dom José",9,0.755],["Jardim Imbé",9,0.755],["Jardim Irapiranga",9,0.755],["Jardim Sônia Ingá",9,0.755],["Vila Fazzeoni",9,0.755],["Cohab. Jardim São Bento",9,0.75],["Jardim Aurélio",9,0.75],["Jardim Capão Redondo",9,0.755],["Parque Fernanda",9,0.75],["Parque Sônia",9,0.75],["Jardim Comercial",9,0.745],["Cohab. Pirajussara",9,0.74],["Jardim Santa Helena",10,0.825],["Interlagos",10,0.82],["Veleiros",10,0.82],["Vila Lisboa",10,0.815],["Jardim Ipanema",10,0.81],["Socorro",10,0.805],["Jardim Guarapiranga",10,0.795],["Jardim dos Lagos",10,0.79],["Jardim Marabá",10,0.785],["Jardim Paquetá",10,0.785],["Vila Socorro",10,0.785],["Capela do Socorro",10,0.78],["Jardim Três Marias",10,0.77],["Jardim Sertãozinho",11,0.815],["Rio Bonito",11,0.79],["Jardim Cruzeiro",11,0.785],["Jardim Rosalina",11,0.785],["Parque Santana",11,0.785],["Cidade Dutra",11,0.78],["Jardim Cliper",11,0.78],["Jardim Lallo",11,0.78],["Parque das Árvores",11,0.78],["Jardim Colonial",11,0.775],["Jardim Edith",11,0.77],["Jardim Floresta",11,0.77],["Jardim Guanhembu",11,0.77],["Jardim Kioto",11,0.77],["Jardim Santa Edwiges",11,0.77],["Parque Alto do Rio Bonito",11,0.77],["Jardim Bonito",11,0.765],["Jardim das Imbuias",11,0.765],["Jardim Império",11,0.765],["Jardim Régis",11,0.765],["Praia Paulistinha",11,0.765],["Vila Quintana",11,0.765],["Vila Rubi",11,0.765],["Jardim Ana Lúcia",11,0.76],["Jardim Beatriz",11,0.76],["Jardim dos Bicinhos",11,0.76],["Jardim Guanabara",11,0.76],["Jardim Iporanga",11,0.76],["Jardim Maria Rita",11,0.76],["Jardim República",11,0.76],["Jardim São Benedito",11,0.76],["Terceira Divisão de Interlagos",11,0.76],["Jardim Edilene",11,0.755],["Jardim Kika",11,0.755],["Jardim Ramala",11,0.755],["Jardim Represa",11,0.755],["Jardim São Rafael",11,0.755],["Parque Atlântico",11,0.755],["Parque Esmeralda",11,0.755],["Jardim Alpino",11,0.75],["Vila Represa",11,0.75],["Jardim Presidente",11,0.745],["Jordanópolis",11,0.745],["Chácara Monte Sol",11,0.735],["Parque do Castelo",11,0.725],["Parque Planalto",12,0.755],["Sítio Cocaia",12,0.755],["Cohab. Brigadeiro Faria Lima",12,0.75],["Jardim Campinas",12,0.75],["Jardim Castro Alves",12,0.75],["Jardim Edi",12,0.75],["Jardim Myrna",12,0.75],["Jardim Novo Jaú",12,0.75],["Jardim Santa Bárbara",12,0.75],["Jardim Três Corações",12,0.75],["Parque América",12,0.75],["Parque Brasil",12,0.75],["Chácara Cocaia",12,0.745],["Jardim Azano",12,0.745],["Jardim Belcito",12,0.745],["Jardim Eliana",12,0.745],["Jardim São Bernardo",12,0.745],["Jardim São Judas Tadeu",12,0.745],["Jardim São Pedro",12,0.745],["Jardim Tanay",12,0.745],["Parque Grajaú",12,0.745],["Parque Residencial Cocaia",12,0.745],["Vila Natal",12,0.745],["Jardim Almeida Prado",12,0.74],["Jardim dos Manacás",12,0.74],["Jardim Itajaí",12,0.74],["Jardim Lucélia",12,0.74],["Jardim Reimberg",12,0.74],["Jardim Sete de Setembro",12,0.745],["Parque Cocaia",12,0.74],["Rancho do Abílio",12,0.74],["Jardim Colibri",12,0.735],["Jardim Noronha",12,0.735],["Jardim Novo Horizonte",12,0.735],["Jardim Toca",12,0.735],["Vila Nascente",12,0.735],["Grajaú",12,0.73],["Jardim Icaraí",12,0.73],["Jardim Ideal",12,0.73],["Parque Novo Grajaú",12,0.73],["Parque São José",12,0.725],["Jardim Gaivotas",12,0.725],["Parque Residencial dos Lagos",12,0.72],["Jardim Shangrilá",12,0.72],["Sítio Matsumura",12,0.72],["Jardim Marilda",12,0.715],["Jardim Monte Verde",12,0.715],["Jardim Varginha do Itaim",12,0.705],["Bororé",12,0.695],["Jardim Recanto do Sol",12,0.68],["Jardim Santa Teresa",12,0.675],["Casa Verde",13,0.835],["Jardim das Laranjeiras",13,0.81],["Jardim São Bento",13,null],["Vila Ester",13,0.805],["Vila Baruel",13,0.8],["Jardim São Miguel",13,0.795],["Parque Peruchê",13,0.79],["Sítio do Mandaqui",13,0.79],["Vila Bandeirantes",13,0.79],["Casa Verde Média",13,0.785],["Jardim Rossin",13,0.785],["Casa Verde Alta",13,0.775],["Imirim",13,0.775],["Jardim Pereira Leite",14,0.825],["Jardim das Graças",14,0.79],["Cj. Res. Novo Pacaembu",14,0.785],["Jardim Primavera",14,0.785],["Vila Carbone",14,0.785],["Vila Santa Maria",14,0.785],["Limão",14,0.78],["Sítio do Morro",14,0.78],["Vila Prado",14,0.77],["Vila Diva",14,0.76],["Vila Santista",14,0.75],["Vila Amélia",15,0.815],["Vila Amália",15,0.785],["Vila Dionísia",15,0.785],["Jardim Centenário",15,0.78],["Vila Nova Cachoeirinha",15,0.78],["Vila Pita",15,0.775],["Vila Roque",15,0.775],["Vila Bela Vista",15,0.77],["Vila dos Andrades",15,0.765],["Jardim Cecy",15,0.76],["Jardim Santa Cruz",15,0.76],["Vila Continental",15,0.76],["Jardim Peri",15,0.755],["Cohab. Vila Nova Cachoerinha",15,0.75],["Vila Espanhola",15,0.75],["Jardim Prudência",16,0.845],["Jardim Santo Antonino",16,0.845],["Jardim Los Angeles",16,0.84],["Vila Erna",16,0.825],["Cupecê",16,0.815],["Vila São Paulo",16,0.8],["Jardim Melo",16,0.795],["Cidade Ademar",16,0.79],["Jardim Nosso Lar",16,0.78],["Vila Inglesa",16,0.78],["Vila do Castelo",16,0.775],["Vila Império",16,0.775],["Vila Patrimonial",16,0.775],["Jardim Vilas Boas",16,0.77],["Vila Marari",16,0.765],["Vila Missionária",16,0.765],["Jardim Martini",16,0.755],["Jardim Miriam",16,0.755],["Jardim Niterói",16,0.755],["Americanópolis",16,0.75],["Cidade Júlia",16,0.75],["Jardim Luso",16,0.75],["Jardim Orly",16,0.75],["Vila Capela",16,0.75],["Vila Clara",16,0.75],["Jardim Uberaba",16,0.745],["Jardim Pedreira",17,0.785],["Vila dos Andradas",17,0.765],["Balneário São Francisco",17,0.76],["Jardim Castelo",17,0.76],["Jardim Domitila",17,0.76],["Jardim Santa Branca",17,0.76],["Jardim Selma",17,0.76],["Parque Primavera",17,0.76],["Jardim Apura",17,0.755],["Jardim Clélia",17,0.755],["Parque Dorotéia",17,0.755],["Parque Res. Cocaia",17,0.755],["Sete Praias",17,0.755],["Balneário Mar Paulista",17,0.75],["Guacuri",17,0.75],["Jardim das Laranjeiras",17,0.75],["Jardim Rubilene",17,0.75],["Vila Guacuri",17,0.75],["Eldorado",17,0.745],["Jardim Novo Pantanal",17,0.745],["Jardim Santa Terezinha",17,0.745],["Pedreira",17,0.745],["Praia do Leblon",17,0.745],["Vila Baby",17,0.74],["Cohab. Santa Etelvina II",18,0.76],["Cohab. Fazenda do Carmo",18,0.755],["Cohab. Castro Alves",18,0.75],["Cohab. Santa Etelvina III",18,0.75],["Vila Yolanda",18,0.75],["Cidade Tiradentes",18,0.745],["Cohab. Inácio Monteiro",18,0.745],["Cohab. Sítio Conceição",18,0.74],["Chácara Santa Etelvina",18,0.735],["Cohab. Prestes Maia",18,0.735],["Jardim Popular",19,0.795],["Vila Domitila",19,0.79],["Vila Ponte Rasa",19,0.79],["Vila São Francisco",19,0.79],["Jardim Lisboa",19,0.785],["Jardim Ponte Rasa",19,0.785],["Jardim Três Marias",19,0.785],["Vila Baub",19,0.785],["Burgo Paulista",19,0.775],["Vila Costa Melo",19,0.775],["Vila Frugoli",19,0.775],["Jardim Artur Alvim",19,0.77],["Jardim Laoene",19,0.77],["Vila Rio Branco",19,0.77],["Jardim Soraia",19,0.765],["Vila União",19,0.765],["Jardim Cotinha",19,0.76],["Jardim Belém",20,0.79],["Parque Boturussu",20,0.79],["Vila Paranaguá",20,0.785],["Jardim Matarazzo",20,0.765],["Parque Cisper",20,0.76],["Vila Nova Teresa",20,0.755],["Jardim Verônia",20,0.75],["Jardim Keralux",20,0.74],["Vila Nova Manchester",21,0.85],["Vila Carrão",21,0.845],["Vila Antonina",21,0.84],["Chácara Santo Antônio",21,0.825],["Vila Santa Isabel",21,0.805],["Chácara Califórnia",21,0.79],["Vila Fernandes",21,0.77],["Vila Mafra",22,0.855],["Chácara Mafalda",22,0.835],["Jardim Têxtil",22,0.83],["Vila Formosa",22,0.825],["Jardim Colorado",22,0.785],["Chácara Belenzinho",22,0.78],["Vila Antonieta",23,0.825],["Jardim Aricanduva",23,0.81],["Jardim Vila Formosa",23,0.805],["Jardim Piqueroby",23,0.79],["Vila Nova York",23,0.79],["Cohab. Barreira Grande",23,0.785],["Parque Maria Luiza",23,0.785],["Jardim Catarina",23,0.78],["Jardim Novo Carrão",23,0.78],["Jardim Nice",23,0.78],["Jardim Caguassu",23,0.77],["Jardim Galli",23,0.77],["Jardim Record",23,0.765],["Jardim Tango",23,0.765],["Freguesia do Ó",24,0.83],["Nossa Senhora do Ó",24,0.825],["Vila Acárdia",24,0.815],["Vila Albertina",24,0.815],["Vila Primavera",24,0.815],["Parque Monteiro Soares",24,0.81],["Itaberaba",24,0.8],["Jardim Monjolo",24,0.8],["Vila Ioiro",24,0.8],["Vila América",24,0.795],["Vila Cavaton",24,0.795],["Jardim Monte Alegre",24,0.79],["Moinho Velho",24,0.79],["Parque São Luís",24,0.79],["Vila Cruz das Almas",24,0.79],["Vila Hebe",24,0.79],["Vila Picnin",24,0.79],["Vila São Vicente",24,0.79],["Jardim Munhoz",24,0.785],["Vila Miriam",24,0.785],["Vila Siqueira",24,0.78],["Vila Yara",24,0.78],["Jardim Cachoeira",24,0.775],["Chácara Nossa Senhora Aparecida",24,0.77],["Sítio Morro Grande",24,0.77],["Vila Bancária Munhoz",24,0.77],["Vila Marina",24,0.77],["Vila Nina",25,0.78],["Brasilândia",25,0.77],["Jardim Almanara",25,0.77],["Vila Rica",25,0.765],["Jardim Maracanã",25,0.76],["Vila Francos",25,0.76],["Jardim Guarani",25,0.755],["Jardim Ondina",25,0.755],["Vila Itaberaba",25,0.755],["Vila Penteado",25,0.755],["Jardim Princesa",25,0.755],["Vila Serralheiro",25,0.755],["Vila Teresinha",25,0.755],["Cj. Promorar Estrada da Parada",25,0.75],["Jardim Carombé",25,0.75],["Jardim do Tiro",25,0.75],["Jardim dos Francos",25,0.75],["Jardim Elisa Maria",25,0.75],["Jardim Paulistano",25,0.75],["Jardim Vista Alegre",25,0.75],["Parque Belém",25,0.75],["Vila João Batista",25,0.75],["Jardim Paraná",25,0.74],["Jardim Damasceno",25,0.72],["Jardim Soares",26,0.76],["Vila Cruzeiro",26,0.755],["Vila Popular",26,0.755],["Vila Princesa Isabel",26,0.755],["Vila Santa Cruz",26,0.755],["Jardim Marpu",26,0.75],["Parque Central",26,0.75],["Vila Áurea",26,0.75],["Vila Marilena",26,0.75],["Guaianases",26,0.745],["Cohab. Juscelino Kubitschek de Oliveira",26,0.735],["Jardim Guaianazes",27,0.76],["Vila Fuyuka",27,0.76],["Jardim Etelvina",27,0.755],["Jardim Gianetti",27,0.76],["Jardim Moreno",27,0.755],["Lageado",27,0.755],["Vila Chabilândia",27,0.755],["Vila Minerva",27,0.755],["Jardim Aurora",27,0.75],["Jardim Dona Deolinda",27,0.75],["Jardim do Campo",27,0.75],["Jardim Lourdes",27,0.75],["Jardim Santa Rita",27,0.75],["Parque Guaianazes",27,0.75],["Núcleo Lageado",27,0.745],["Vila Lourdes",27,0.745],["Vila Nancy",27,0.745],["Ipiranga",28,0.865],["Vila Dom Pedro I",28,0.85],["Vila Monumento",28,0.845],["Vila Nair",28,0.83],["Vila São José",28,0.825],["Vila Independência",28,0.815],["Vila Guimercindo",29,0.865],["Bosque da Saúde",29,0.845],["Vila Firmiano Pinto",29,0.83],["Vila Santo Estefano",29,0.815],["Jardim da Saúde",29,0.805],["Vila Brasílio Machado",29,0.805],["Vila Brasilina",29,0.79],["Jardim Previdência",29,0.785],["Vila Água Funda",29,0.785],["Parque do Estado",29,0.755],["Sacomã",30,0.82],["Jardim Santa Emília",30,0.815],["Vila Moinho Velho",30,0.815],["Vila Vera",30,0.815],["Vila Vermelha",30,0.815],["São João Clímaco",30,0.8],["Vila Arapuã",30,0.8],["Jardim São Saverio",30,0.795],["Vila Moraes",30,0.795],["Parque Fongaro",30,0.79],["Vila Natália",30,0.79],["Jardim Vergueiro",30,0.785],["Vila Liviero",30,0.785],["Vila Marte",30,0.785],["Jardim Clímax",30,0.78],["Jardim Maria Estela",30,0.78],["Jardim Patente",30,0.78],["Vila Conde do Pinhal",30,0.775],["Vila Caraguata",30,0.77],["Jardim Botucatu",30,0.76],["Jardim Seckler",30,0.76],["Parque Bristol",30,0.76],["Cidade Nova Heliópolis",30,0.755],["Vila Curuçá Velha",31,0.775],["Vila Nova Curuçá",31,0.765],["Jardim Campos",31,0.76],["Jardim dos Ipês",31,0.765],["Jardim Robru",31,0.76],["Jardim Silva Teles",31,0.76],["Parque Res. D'Abril",31,0.76],["Jardim Bartira",31,0.755],["Jardim Carolina",31,0.755],["Jardim Nazareth",31,0.755],["Jardim Santo Antônio",31,0.755],["Parque Dom João Neri",31,0.755],["Parque Industrial",31,0.755],["Parque Santa Rita",31,0.755],["Vila Barbosa",31,0.755],["Jardim Miragaia",31,0.74],["Jardim Aimoré",32,0.785],["Jardim Laura",32,0.775],["Jardim das Oliveiras",32,0.77],["Jardim Nélia VI",32,0.765],["Vila Silva Teles",32,0.765],["Chácara Dona Olívia",32,0.76],["Itaim Paulista",32,0.76],["Jardim Nélia",32,0.76],["Parque Santa Amélia",32,0.76],["Vila Jurema",32,0.76],["Cidade Kemel",32,0.755],["Jardim Camargo Novo",32,0.755],["Jardim Mabel",32,0.755],["Jardim Meliunas",32,0.755],["Vila Morgadouro",32,0.755],["Jardim Eva",32,0.75],["Jardim Indaia",32,0.75],["Vila Alabama",32,0.75],["Fazenda Itaim",32,0.745],["Jardim Elza",32,0.745],["Cj. Res. José Bonifácio",33,0.8],["Jardim São Pedro",33,0.765],["Colônia",33,0.76],["Vila Cosmopolita",33,0.76],["Itaquera",34,0.79],["Parada XV de Novembro",34,0.785],["Parque Guarani",34,0.785],["Vila Brasil",34,0.785],["Vila Campanela",34,0.785],["Jardim Cleide",34,0.785],["Vila Taquari",34,0.785],["Cohab. A. E. Carvalho",34,0.775],["Jardim Itapemirim",34,0.77],["Jardim Adelaide",34,0.765],["Jardim Norma",34,0.765],["Vila Corberi",34,0.765],["Cidade Antônio Estêvão de Carvalho",34,0.76],["Jardim Liderança",34,0.76],["Vila Verde",34,0.76],["Cohab. Águia de Haia",34,0.755],["Jardim Nossa Senhora do Carmo",35,0.79],["Vila Carmosina",35,0.78],["Vila Chuca",35,0.77],["Gleba do Pêssego",35,0.755],["Jardim São Gonçalo",35,0.755],["Jardim Eliane",36,0.78],["Jardim Fernandes",36,0.775],["Jardim Brasília",36,0.77],["Jardim Ipanema",36,0.77],["Jardim Santa Teresinha",36,0.77],["Jardim Arize",36,0.765],["Jardim Santa Maria",36,0.765],["Fazenda Aricanduva",36,0.76],["Jardim Marília",36,0.76],["Cidade Líder",36,0.76],["Parque Savoi City",36,0.75],["Vila Mascote",37,0.865],["Vila Guarani",37,0.83],["Vila Santa Catarina",37,0.83],["Jabaquara",37,0.825],["Vila Paulista",37,0.82],["Jardim Oriental",37,0.81],["Cidade Vargas",37,0.805],["Vila Mira",37,0.805],["Vila Campestre",37,0.8],["Cj. Res. Jardim Canaã",37,0.795],["Vila do Encontro",37,0.795],["Cidade Domitila",37,0.79],["Jardim Lourdes",37,0.785],["Vila Babilônia",37,0.785],["Vila Fachini",37,0.785],["Jardim Sul São Paulo",37,0.755],["Perdizes",38,0.93],["Vila Pompéia",38,0.925],["Sumaré",38,0.865],["Vila Anglo-brasileira",38,0.81],["Alto da Lapa",39,0.885],["Lapa",39,0.88],["Água Branca",39,0.88],["Vila Romana",39,0.86],["Lapa de Baixo",39,0.84],["Parque Residencial da Lapa",39,0.84],["Vila Ipojuca",39,0.84],["Vila Anastácio",39,0.835],["Bela Aliança",40,0.88],["Vila Leopoldina",40,0.865],["Vila Ribeiro de Barros",40,0.835],["Várzea da Barra Funda",41,0.875],["Parque Industrial Tomas Edson",41,0.84],["Parque Continental",42,0.815],["Jaguaré",42,0.79],["Vila Lageado",42,0.785],["Jardim Marisa",43,0.785],["Vila Jaguara",43,0.785],["Vila dos Remédios",43,0.78],["Vila Santa Edwiges",43,0.76],["Vila das Belezas",44,0.815],["Jardim Marco Paulo",44,0.805],["Vila Prel",44,0.785],["Jardim Monte Azul",44,0.775],["Jardim Figueira Grande",44,0.77],["Jardim Mirante",44,0.77],["Jardim Duprat",44,0.765],["Jardim Letícia",44,0.765],["Parque Santo Antônio",44,0.765],["Praia Azul",44,0.765],["Chácara Santana",44,0.76],["Jardim Boa Vista",44,0.76],["Jardim Casablanca",44,0.76],["Jardim Neide",44,0.76],["Jardim São Luís",44,0.76],["Jardim Thomaz",44,0.76],["Guarapiranga",44,0.755],["Jardim das Flores",44,0.755],["Jardim Santa Gertrudes",44,0.755],["Jardim Souza",44,0.755],["Piraporinha",44,0.755],["Jardim Lélia",44,0.75],["Jardim Marquesa",44,0.75],["Jardim Novo Santo Amaro",44,0.75],["Jardim Santa Ifigênia",44,0.75],["Cj. Promorar São Luís",44,0.745],["Jardim São Joaquim",44,0.74],["Chácara Vista Alegre",44,0.665],["Jardim Ângela",45,0.815],["Vila Remo",45,0.765],["Alto da Riviera",45,0.76],["Jardim Fraternidade",45,0.76],["Cidade Ipava",45,0.755],["Jardim Aracati",45,0.755],["Jardim Herculano",45,0.755],["Jardim Kagohara",45,0.755],["Jardim Mariane",45,0.755],["Jardim São Manoel",45,0.755],["Jardim Vaz de Lima",45,0.755],["Parque Maria Alice",45,0.755],["Parque Novo Santo Amaro",45,0.755],["Vila Bom Jardim",45,0.755],["Vila Damaceno",45,0.755],["Vila Dona Meta",45,0.755],["Vila Santa Lúcia",45,0.755],["Chácara da Enseada",45,0.75],["Estância Tangará",45,0.75],["Jardim Dionísio",45,0.75],["Jardim Nakamura",45,0.75],["Jardim Rio Douro",45,0.75],["Jardim Santa Zélia",45,0.75],["Parque Bologne",45,0.75],["Parque do Lago",45,0.745],["Parque Independência",45,0.745],["Jardim Sônia Regina",45,0.745],["Parque Santo Amaro",45,0.745],["Chácara Flórida",45,0.74],["Jardim Horizonte Azul",45,0.74],["Morro do Índio",45,0.74],["Vila Calu",45,0.74],["Jardim Guarujá",45,0.735],["Jardim Turquesa",45,0.735],["Parque das Cerejeiras",45,0.735],["Jardim Copacabana",45,0.73],["Chácara Sonho Azul",45,0.72],["Estância Mirim",45,0.705],["Balneário Dom Carlos",45,0.7],["Riviera Paulista",45,0.59],["Vila Gomes Cardim",46,0.88],["Tatuapé",46,0.875],["Parque São Jorge",46,0.855],["Vila Santo Estevão",46,0.845],["Maranhão",46,0.84],["Cidade Mãe do Céu",46,0.835],["Vila Moreira",46,0.83],["Parque da Mooca",47,0.855],["Mooca",47,0.835],["Alto da Mooca",47,0.82],["Belenzinho",48,0.825],["Quarta Parada",48,0.82],["Alto do Pari",48,0.815],["Catumbi",48,0.805],["Vila Regente Feijó",49,0.84],["Vila Bertioga",49,0.825],["Vila Oratório",49,0.825],["Água Rasa",49,0.815],["Vila Invernada",49,0.81],["Vila Celeste",49,0.8],["Vila Canero",49,0.795],["Vila Santa Clara",49,0.79],["Canindé",50,0.81],["Pari",50,0.81],["Brás",51,0.805],["Jardim das Palmeiras",52,0.755],["Parque Tamari",52,0.755],["Recanto Ana Maria",52,0.755],["Jardim Aladim",52,0.75],["Jardim do Centro",52,0.75],["Jardim Maria Amália",52,0.75],["Jardim Maria Fernandes",52,0.75],["Jardim Novo Parelheiros",52,0.75],["Balneário São José",52,0.745],["Chácara Bosque do Sol",52,0.745],["Chácara São Silvestre",52,0.745],["Engenheiro Marsilac",52,0.745],["Jardim Almeida",52,0.745],["Jardim Casa Grande",52,0.745],["Jardim Marcelo",52,0.745],["Parada Ciquenta e Sete",52,0.745],["Parque Recreio",52,0.745],["Jardim Silveira",52,0.745],["Jardim Herplin",52,0.74],["Jardim Iporã",52,0.74],["Jardim Laranjeiras",52,0.74],["Jardim Santa Terezinha",52,0.74],["Vila Roschel",52,0.74],["Praias Paulistanas",52,0.74],["Recanto Campo Belo",52,0.735],["Jardim Paulo Afonso",52,0.73],["Sítio Laredo",52,0.725],["Sítio Represa",52,0.72],["Jardim Alviverde",52,0.715],["Parque do Terceiro Lago",52,0.71],["Parelheiros",52,0.695],["Colônia",52,0.665],["Sítio Vale Verde",52,0.66],["Jardim Vera Cruz",52,0.645],["Sítio Canela Branca",53,0.71],["Emburá",53,0.635],["Jardim dos Eucaliptos",53,0.625],["Penha de França",54,0.845],["Vila Laís",54,0.83],["Vila Esperança",54,0.81],["Vila Centenário",54,0.805],["Vila Marieta",54,0.8],["Vila Santana",54,0.8],["Vila Salete",54,0.8],["Vila Granada",54,0.795],["Vila Ré",54,0.795],["Guaiaúna",54,0.79],["Vila São Geraldo",54,0.79],["Jardim América da Penha",54,0.76],["Vila Matilde",55,0.815],["Vila Guilhermina",55,0.81],["Vila Aricanduva",55,0.8],["Vila Nova Savoia",55,0.79],["Cidade Patriarca",55,0.785],["Vila Euthalia",55,0.785],["Vila Talarico",55,0.785],["Jardim Maringá",55,0.78],["Vila Dalila",55,0.78],["Artur Alvim",56,0.835],["Cohab. Padre Manoel de Nóbrega",56,0.785],["Parque Artur Alvim",56,0.785],["Parque Paineiras",56,0.785],["Cohab. Padre José de Anchieta",56,0.78],["Vila Santa Teresa",56,0.78],["Jardim Coimbra",56,0.775],["Vila Nhocuné",56,0.775],["Jardim Nordeste",56,0.77],["Vila Sílvia",57,0.805],["Engenheiro Goulart",57,0.795],["Jardim Jaú",57,0.795],["Vila Londrina",57,0.79],["Vila Mesquita",57,0.79],["Vila Araguaia",57,0.785],["Jardim Arizona",57,0.785],["Jardim Penha",57,0.785],["Vila Rui Barbosa",57,0.785],["Chácara Cruzeiro do Sul",57,0.78],["Vila Libanesa",57,0.775],["Vila Paulistânia",57,0.775],["Vila Pierina",57,0.775],["Cangaíba",57,0.77],["Jardim Danfer",57,0.765],["Vila Bueno Aires",57,0.765],["Jardim de Lorenzo",57,0.76],["Jardim Gonzaga",57,0.76],["Jardim Piratininga",57,0.76],["Jardim São Francisco",57,0.755],["Vila Santo Henrique",57,0.755],["Pinheiros",58,0.935],["Jardim das Bandeiras",58,0.925],["Sumarezinho",58,0.925],["Jardim Paulistano",58,0.92],["Jardim Europa",58,0.915],["Jardim Paulista",59,0.945],["Jardim América",59,0.94],["Cerqueira César",59,0.925],["Vila Olímpia",60,0.945],["Cidade Monções",60,0.94],["Itaim Bibi",60,0.94],["Vila Gertrudes",60,0.94],["Jardim das Acácias",60,0.915],["Brooklyn",60,0.91],["Vila Cordeiro",60,0.885],["Alto de Pinheiros",61,0.925],["Vila Madalena",61,0.92],["Boaçava",61,0.915],["Vila Ida",61,0.91],["Vila Hamburguesa",61,0.875],["Jardim Íris",62,0.845],["Vila Pirituba",62,0.815],["Vila Barreto",62,0.81],["Vila Pereira Barreto",62,0.805],["Piqueri",62,0.8],["Vila Bonilha Nova",62,0.795],["Jardim Fecilidade",62,0.79],["Jardim Líbano",62,0.79],["Jardim São José",62,0.79],["Jardim São Ricardo",62,0.785],["Jardim Cidade Pirituba",62,0.78],["Vila Pereira Cerca",62,0.78],["Cj. Res. Vista Verde",62,0.775],["Jardim Regina",62,0.775],["Vila Bonilha",62,0.775],["Vila Clarice",62,0.775],["Recanto Monte Alegre",62,0.77],["Vila Boaçava",62,0.77],["Vila Portugal",62,0.77],["Jardim Santa Mônica",62,0.765],["Vila Nossa Senhora do Retiro",62,0.765],["Vila Zat",62,0.765],["Vila Mirante",62,0.76],["Jardim Sydney",62,0.75],["Jardim Nossa Senhora Aparecida",62,0.745],["City América",63,0.82],["Parque São Domingos",63,0.815],["Vila Fiat Lux",63,0.815],["Jardim Mangalot",63,0.79],["Jardim Santo Elias",63,0.79],["Vila Zulmira",63,0.79],["Parque Anhanguera",63,0.785],["Vila Guedes",63,0.785],["Vila Mangalot",63,0.785],["Cohab. Turística",63,0.78],["Jardim Mutinga",63,0.77],["Vila Jaraguá",63,0.755],["Jardim Pirituba",64,0.8],["Parque Nações Unidas",64,0.795],["Cidade D'Abril",64,0.78],["Jardim Santa Lucrécia",64,0.78],["Jardim Rincão",64,0.775],["Jaraguá",64,0.77],["Jardim Líder",64,0.77],["Jardim Vivan",64,0.77],["Parque Pan-Americano",64,0.77],["Jardim Bandeirantes",64,0.765],["Jardim Marilu",64,0.765],["Jardim Ipanema",64,0.76],["Jardim Shangrilá",64,0.76],["Parque Taipas",64,0.76],["Vila Aurora",64,0.76],["Vila Chica Luísa",64,0.755],["Estância Jaraguá",64,0.75],["Santana",65,0.86],["Chora Menino",65,0.83],["Santa Teresinha",65,0.83],["Parque Anhembi",65,0.825],["Água Fria",65,0.82],["Jardim São Paulo",65,0.82],["Vila Mariza Mazzei",65,0.785],["Tucuruvi",65,0.805],["Vila Dom Pedro II",65,0.82],["Jardim Leonor Mendes de Barros",65,0.815],["Parada Inglesa",65,0.815],["Vila Mazzei",65,0.815],["Jardim França",65,0.81],["Vila Gustavo",65,0.8],["Tucuruvi",65,0.79],["Vila Nivi",65,0.785],["Parque Vitória",65,0.78],["Mandaqui",65,0.803],["Mandaqui",65,0.825],["Vila Amélia",65,0.81],["Parque Mandaqui",65,0.805],["Vila Pedra Branca",65,0.805],["Jardim Sônia",65,0.8],["Vila Santos",65,0.8],["Vila Romero",65,0.795],["Jardim Paraíso",65,0.79],["Lauzane Paulista",65,0.79],["Chácara Flora",66,0.925],["Chácara Santo Antônio",66,0.87],["Santo Amaro",66,0.865],["Várzea de Baixo",66,0.86],["Vila Cruzeiro",66,0.86],["Chácara Monte Alegre",66,0.85],["Jardim Cordeiro",66,0.845],["Jardim Petrópolis",66,0.835],["Campo Belo",67,0.885],["Vila Alexandria",67,0.83],["Vila Congonhas",67,0.83],["Jardim Aeroporto",67,0.825],["Parque Jabaquara",67,0.81],["Vila Sofia",68,0.875],["Jardim Taquaral",68,0.85],["Jardim Bélgica",68,0.835],["Jardim Anhanguera",68,0.83],["Jurubatuba",68,0.83],["Vila São Pedro",68,0.825],["Vila Anhanguera",68,0.82],["Jardim Campo Grande",68,0.82],["Jardim Luanda",68,0.815],["Vila Isa",68,0.815],["Jardim Marajoara",68,0.81],["Vila Constância",68,0.805],["Vila Arriete",68,0.8],["Vila Gea",68,0.8],["Vila Romano",68,0.8],["Jardim Enerstina",68,0.795],["Jardim Sabara",68,0.795],["Vila Campo Grande",68,0.79],["Vila Emir",68,0.79],["Jardim Palmares",68,0.785],["Jardim Ubirajara",68,0.76],["Vila Alzira",69,0.835],["Jardim Cotiana",69,0.8],["Vila Virgínia",69,0.79],["Cj. Res. Sítio Oratório",69,0.785],["Jardim Ana Rosa",69,0.785],["Jardim Grimaldi",69,0.785],["Jardim Iva",69,0.785],["Vila Bancária",69,0.785],["Vila Portuguesa",69,0.785],["Altos de Vila Prudente",69,0.78],["Cohab. Mal. Mascarenhas de Morais",69,0.78],["Jardim Cardoso Franco",69,0.78],["Jardim Porteira Grande",69,0.78],["Parque Luís Mucciolo",69,0.78],["Sapopemba",69,0.78],["Vila Tolstói",69,0.78],["Jardim Sapopemba",69,0.775],["Parque Santa Madalena",69,0.775],["Vila Nova",69,0.775],["Vila Primavera",69,0.775],["Jardim Ângela",69,0.77],["Cohab. Teotônio Viela",69,0.77],["Jardim São Roberto",69,0.77],["Jardim Adutora",69,0.765],["Parque dos Bancários",69,0.765],["Jardim Dona Sinhá",69,0.76],["Jardim Elba",69,0.755],["Jardim Planalto",69,0.755],["Fazenda da Juta",69,0.75],["Vila Fátima",69,0.75],["Cj. Promorar Sapopemba",69,0.745],["Parque São Lourenço",70,0.79],["Jardim São Cristóvão",70,0.775],["Cidade Centenário",70,0.78],["Jardim Imperador",70,0.77],["Jardim Nove de Julho",70,0.77],["Jardim Paraguaçu",70,0.765],["Jardim Tietê",70,0.765],["Jardim São Gabriel",70,0.76],["Cidade Satélite Santa Bárbara",70,0.76],["Jardim Santa Adélia",70,0.76],["Jardim Cinco de Julho",70,0.755],["Jardim Itápolis",70,0.755],["Jardim Três Marias",70,0.755],["Parque Colonial",70,0.755],["Cidade São Mateus",70,0.75],["Parque São Rafael",71,0.77],["Jardim Rodolfo Pirani",71,0.765],["Jardim Vera Cruz",71,0.765],["Jardim Vila Carrão",71,0.76],["Vila Ester",71,0.755],["Jardim Santo André",71,0.75],["Cj. Promorar Rio Claro",71,0.745],["Parque das Flores",71,0.745],["Vila Bela",71,0.745],["Jardim São Francisco",71,0.74],["Jardim da Conquista",72,0.765],["Jardim Augusto",72,0.76],["Jardim Roseli",72,0.755],["Jardim Iguatemi",72,0.75],["Parque Boa Esperança",72,0.75],["Iguatemi",72,0.745],["Jardim Alto Alegre",72,0.745],["Jardim Nova Vitória I",72,0.745],["Jardim Marilu",72,0.735],["Jardim Ricardo",72,0.725],["São Miguel Paulista",73,0.79],["Vila Americana",73,0.79],["Cidade Nova São Miguel",73,0.785],["Jardim São Vicente",73,0.785],["Parque Sônia",73,0.785],["Vila Aparecida",73,0.785],["Vila Carolina",73,0.785],["Vila Dr. Eiras",73,0.785],["Vila Progresso",73,0.785],["Vila Rosária",73,0.785],["Vila São Silvestre",73,0.785],["Vila Vessoni",73,0.785],["Cidade São Miguel",73,0.78],["Vila Giordano",73,0.78],["Vila Pedroso",73,0.78],["Jardim Alto Pedroso",73,0.775],["Jardim Lageado",73,0.775],["Vila Sinhá",73,0.775],["Jardim São Sebastião",73,0.765],["Cidade Nitro Operária",73,0.76],["Vila Chavantes",73,0.75],["Jardim Nair",73,0.74],["Jardim Lapena",73,0.735],["Vila Jacuí",74,0.785],["Jardim Casa Pintada",74,0.775],["Jardim Santana",74,0.77],["Jardim José Pedro Nunes",74,0.765],["Vila Norma",74,0.765],["Jardim das Camélias",74,0.76],["Limoeiro",74,0.76],["Jardim São Carlos",74,0.755],["Vila Monte Santo",74,0.755],["Parque Cruzeiro do Sul",74,0.755],["Vila Santa Inês",74,0.745],["Vila Nova União",74,0.745],["Cidade Nitro Química",75,0.765],["Parque Paulistano",75,0.765],["Jardim Helena",75,0.76],["Vila Itaim",75,0.76],["Jardim Margarida",75,0.755],["Jardim Maia",75,0.755],["Jardim Noêmia",75,0.755],["Vila Aimoré",75,0.755],["Vila Seabra",75,0.755],["Jardim Romano",75,0.75],["Jardim Célia",75,0.75],["Chácara Três Meninas",75,0.74],["Jardim São Martinho",75,0.725],["Higienópolis",76,0.95],["Consolação",76,0.93],["Pacaembu",76,0.9],["Santa Cecília",77,0.935],["Vila Buarque",77,0.905],["Campos Elíseos",77,0.885],["Barra Funda",77,0.845],["Bela Vista",78,0.89],["República",79,0.855],["Santa Ifigênia",79,0.825],["Sé",80,0.84],["Centro Histórico de São Paulo",80,0.835],["Aclimação",81,0.855],["Liberdade",81,0.82],["Cambuci",82,0.835],["Bom Retiro",83,0.835],["Luz",83,0.815],["Vila Nelson",84,0.825],["Vila Constança",84,0.785],["Jardim Modelo",84,0.78],["Parque Edu Chaves",84,0.78],["Vila Nilo",84,0.78],["Vila Germinal",84,0.77],["Vila Nova Carolina",84,0.765],["Vila Nova Galvão",84,0.76],["Cohab. Jova Rural",84,0.755],["Tremembé",85,0.825],["Horto Florestal",85,0.79],["Jardim Guapira",85,0.79],["Jardim Virgínia Branca",85,0.79],["Bortolândia",85,0.785],["Vila Nova Mazzei",85,0.785],["Jardim Daysy",85,0.78],["Vila Irmãos Arnoni",85,0.78],["Jardim Casa da Pedra",85,0.775],["Jardim Jaçanã",85,0.765],["Jardim Joamar",85,0.765],["Jardim Recanto Verde",85,0.765],["Furnas",85,0.76],["Jardim Martins Silva",85,0.76],["Vila Fidalgo",85,0.76],["Jardim Flor de Maio",85,0.755],["Jardim Labiraty",85,0.755],["Sítio Bacorrada",85,0.755],["Jardim Filhos da Terra",85,0.75],["Jardim Fontalis",85,0.75],["Três Cruzes",85,0.75],["Jardim Hebrom",85,0.745],["Jardim Joana D'Arc",85,0.745],["Vila Guilherme",86,0.81],["Vila Leonor",86,0.805],["Carandiru",86,0.79],["Vila Paiva",86,0.79],["Vila Isolina Mazzei",86,0.785],["Parque Novo Mundo",87,0.8],["Vila Maria",87,0.8],["Jardim Japão",87,0.795],["Vila Maria Alta",87,0.795],["Vila Maria Baixa",87,0.785],["Jardim Andaraí",87,0.765],["Cj. Promorar Vila Maria III",87,0.74],["Vila Medeiros",88,0.785],["Vila Sabrina",88,0.785],["Vila Ede",88,0.775],["Jardim Brasil",88,0.77],["Jardim Guanca",88,0.77],["Jardim Julieta",88,0.76],["Moema",89,0.95],["Vila Uberabinha",89,0.94],["Indianópolis",89,0.935],["Vila Nova Conceição",89,0.925],["Jardim Luzitânia",89,0.895],["Paraíso",90,0.94],["Vila Mariana",90,0.93],["Jardim Vila Mariana",90,0.91],["Vila Clementino",90,0.91],["Jardim da Glória",90,0.865],["Vila da Saúde",91,0.905],["Chácara Inglesa",91,0.895],["Mirandópolis",91,0.885],["Vila Monte Alegre",91,0.885],["Parque Imperial",91,0.88],["Planalto Paulista",91,0.875],["São Judas",91,0.87],["Jardim Avelino",92,0.855],["Parque da Vila Prudente",92,0.825],["Vila Prudente",92,0.82],["Jardim Ibitirama",92,0.805],["Quinta da Paineira",92,0.805],["Vila Lúcia",92,0.795],["Vila Alpina",92,0.79],["Vila Califórnia",92,0.79],["Sítio da Figueira",93,0.835],["Jardim Independência",93,0.82],["Jardim Mimar",93,0.82],["Vila Cleonice",93,0.81],["Parque São Lucas",93,0.795],["Vila Divina Pastora",93,0.795],["Parque Residencial Oratório",93,0.79],["Vila Industrial",93,0.79],["Vila Nova Pauliceia",93,0.79],["Cidade Continental",93,0.785],["Vila Ema",93,0.785],["Vila Macedópolis",93,0.785],["Vila Miami",93,0.785],["Jardim Guaraica",93,0.78],["Vila Darli",93,0.775],["Vila Ivone",93,0.775],["Vila Paulo Silas",93,0.775],["Vila São Nicolau",93,0.775],["Vila Ivg",93,0.77],["Vila Mendes",93,0.77],["Vila Nova Utinga",93,0.765]]};
+
+    // Expansão completa dos 1.200 registros
+    const ALL_RECORDS = DATA.B.map((b, idx) => {
+      const dist = DATA.D[b[1]];
+      const subName = DATA.S[dist[1]];
+      const idh = b[2];
+      let faixaKey = 'sem_dado';
+      let faixaLabel = 'Sem dado';
+      if (idh !== null && idh !== undefined) {
+        if (idh >= 0.800) {
+          faixaKey = 'muito_alto';
+          faixaLabel = 'Muito Alto';
+        } else if (idh >= 0.700) {
+          faixaKey = 'alto';
+          faixaLabel = 'Alto';
+        } else if (idh >= 0.600) {
+          faixaKey = 'medio';
+          faixaLabel = 'Médio';
+        } else {
+          faixaKey = 'baixo';
+          faixaLabel = 'Baixo';
+        }
+      }
+      return {
+        id: idx + 1,
+        bairro: b[0],
+        distrito: dist[0],
+        distritoIdh: dist[2],
+        subprefeitura: subName,
+        idh: idh,
+        faixaKey,
+        faixaLabel
+      };
+    });
+
+    // =========================================================================
+    // ESTADO DA APLICAÇÃO
+    // =========================================================================
+    const state = {
+      search: '',
+      subprefeitura: '',
+      distrito: '',
+      faixa: '',
+      sortCol: 'idh',
+      sortDir: 'desc',
+      page: 1,
+      pageSize: 50,
+      chartSubMode: 'all',
+      filtered: [...ALL_RECORDS]
+    };
+
+    let chartFaixasInstance = null;
+    let chartSubInstance = null;
+
+    // =========================================================================
+    // UTILITÁRIOS DE FORMATAÇÃO E NOTIFICAÇÃO
+    // =========================================================================
+    function formatIdh(val) {
+      if (val === null || val === undefined || isNaN(val)) return '—';
+      return val.toFixed(3).replace('.', ',');
+    }
+
+    function normalizeText(str) {
+      return (str || '')
+        .toString()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      });
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3000);
+    }
+
+    function getBadgeHtml(faixaKey, faixaLabel) {
+      const styles = {
+        muito_alto: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+        alto: 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+        medio: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+        baixo: 'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 border-rose-200 dark:border-rose-800',
+        sem_dado: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+      };
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${styles[faixaKey]}">${faixaLabel}</span>`;
+    }
+
+    function getBarColor(faixaKey) {
+      const colors = {
+        muito_alto: 'bg-emerald-500',
+        alto: 'bg-blue-500',
+        medio: 'bg-amber-500',
+        baixo: 'bg-rose-500',
+        sem_dado: 'bg-slate-400'
+      };
+      return colors[faixaKey] || 'bg-slate-400';
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO DOS SELECTS EM CASCATA
+    // =========================================================================
+    function populateSubprefeituras() {
+      const select = document.getElementById('filter-subprefeitura');
+      const subs = [...DATA.S].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      subs.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        select.appendChild(opt);
+      });
+    }
+
+    function populateDistritos(selectedSub = '') {
+      const select = document.getElementById('filter-distrito');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">Todos os Distritos</option>';
+
+      const distSet = new Set();
+      ALL_RECORDS.forEach(r => {
+        if (!selectedSub || r.subprefeitura === selectedSub) {
+          distSet.add(r.distrito);
+        }
+      });
+
+      const sortedDists = [...distSet].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      sortedDists.forEach(d => {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = d;
+        select.appendChild(opt);
+      });
+
+      if (sortedDists.includes(currentVal)) {
+        select.value = currentVal;
+      } else {
+        select.value = '';
+        state.distrito = '';
+      }
+    }
+
+    // =========================================================================
+    // FILTRAGEM E ORDENAÇÃO
+    // =========================================================================
+    function applyFiltersAndSort() {
+      const query = normalizeText(state.search.trim());
+
+      const filtered = ALL_RECORDS.filter(item => {
+        if (state.subprefeitura && item.subprefeitura !== state.subprefeitura) return false;
+        if (state.distrito && item.distrito !== state.distrito) return false;
+        if (state.faixa && item.faixaKey !== state.faixa) return false;
+        if (query) {
+          const hay = normalizeText(`${item.bairro} ${item.distrito} ${item.subprefeitura}`);
+          if (!hay.includes(query)) return false;
+        }
+        return true;
+      });
+
+      // Ordenação
+      const col = state.sortCol;
+      const dir = state.sortDir === 'asc' ? 1 : -1;
+
+      filtered.sort((a, b) => {
+        let valA = a[col];
+        let valB = b[col];
+
+        // Tratar nulos sempre ao final
+        if (valA === null || valA === undefined) return 1;
+        if (valB === null || valB === undefined) return -1;
+
+        if (typeof valA === 'string') {
+          return valA.localeCompare(valB, 'pt-BR') * dir;
+        }
+        return (valA - valB) * dir;
+      });
+
+      state.filtered = filtered;
+      updateSortIndicators();
+      updateKPIs();
+      updateCharts();
+      renderTable();
+    }
+
+    function updateSortIndicators() {
+      document.querySelectorAll('.sort-indicator').forEach(el => {
+        const col = el.getAttribute('data-col');
+        if (col === state.sortCol) {
+          el.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+          el.classList.remove('text-slate-400');
+          el.classList.add('text-indigo-600', 'dark:text-indigo-400');
+        } else {
+          el.textContent = '↕';
+          el.classList.remove('text-indigo-600', 'dark:text-indigo-400');
+          el.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    // =========================================================================
+    // ATUALIZAÇÃO DOS KPIS DINÂMICOS
+    // =========================================================================
+    function updateKPIs() {
+      const list = state.filtered;
+      const valid = list.filter(r => r.idh !== null && r.idh !== undefined);
+
+      // Total
+      document.getElementById('kpi-total').textContent = list.length.toLocaleString('pt-BR');
+      const pct = ((list.length / ALL_RECORDS.length) * 100).toFixed(1).replace('.', ',');
+      document.getElementById('kpi-total-sub').textContent = `${pct}% do total de 1.200 bairros`;
+
+      if (valid.length === 0) {
+        document.getElementById('kpi-avg').textContent = '—';
+        document.getElementById('kpi-avg-badge').textContent = 'Sem registros numéricos';
+        document.getElementById('kpi-max').textContent = '—';
+        document.getElementById('kpi-max-name').textContent = '—';
+        document.getElementById('kpi-min').textContent = '—';
+        document.getElementById('kpi-min-name').textContent = '—';
+        return;
+      }
+
+      let sum = 0;
+      let maxVal = -Infinity;
+      let minVal = Infinity;
+
+      valid.forEach(r => {
+        sum += r.idh;
+        if (r.idh > maxVal) maxVal = r.idh;
+        if (r.idh < minVal) minVal = r.idh;
+      });
+
+      const avg = sum / valid.length;
+      document.getElementById('kpi-avg').textContent = formatIdh(avg);
+      let avgClass = 'Médio';
+      if (avg >= 0.800) avgClass = 'Muito Alto';
+      else if (avg >= 0.700) avgClass = 'Alto';
+      else if (avg < 0.600) avgClass = 'Baixo';
+      document.getElementById('kpi-avg-badge').textContent = `Classificação média: ${avgClass}`;
+
+      const maxBairros = valid.filter(r => r.idh === maxVal).map(r => r.bairro);
+      const minBairros = valid.filter(r => r.idh === minVal).map(r => r.bairro);
+
+      document.getElementById('kpi-max').textContent = formatIdh(maxVal);
+      const maxStr = maxBairros.slice(0, 3).join(', ') + (maxBairros.length > 3 ? ` (+${maxBairros.length - 3})` : '');
+      const kpiMaxEl = document.getElementById('kpi-max-name');
+      kpiMaxEl.textContent = maxStr;
+      kpiMaxEl.title = maxBairros.join(', ');
+
+      document.getElementById('kpi-min').textContent = formatIdh(minVal);
+      const minStr = minBairros.slice(0, 3).join(', ') + (minBairros.length > 3 ? ` (+${minBairros.length - 3})` : '');
+      const kpiMinEl = document.getElementById('kpi-min-name');
+      kpiMinEl.textContent = minStr;
+      kpiMinEl.title = minBairros.join(', ');
+    }
+
+    // =========================================================================
+    // GRÁFICOS INTERATIVOS (CHART.JS)
+    // =========================================================================
+    function getChartTextColor() {
+      return document.documentElement.classList.contains('dark') ? '#cbd5e1' : '#475569';
+    }
+
+    function getChartGridColor() {
+      return document.documentElement.classList.contains('dark') ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+    }
+
+    function updateCharts() {
+      const textColor = getChartTextColor();
+      const gridColor = getChartGridColor();
+
+      // 1. Contagem por Faixa PNUD na seleção atual
+      const counts = {
+        muito_alto: 0,
+        alto: 0,
+        medio: 0,
+        baixo: 0,
+        sem_dado: 0
+      };
+      state.filtered.forEach(r => {
+        counts[r.faixaKey] = (counts[r.faixaKey] || 0) + 1;
+      });
+
+      const faixaLabels = [
+        'Muito Alto (≥ 0,800)',
+        'Alto (0,700–0,799)',
+        'Médio (0,600–0,699)',
+        'Baixo (< 0,600)',
+        'Sem dado'
+      ];
+      const faixaKeys = ['muito_alto', 'alto', 'medio', 'baixo', 'sem_dado'];
+      const faixaData = faixaKeys.map(k => counts[k]);
+      const faixaColors = ['#10b981', '#3b82f6', '#f59e0b', '#f43f5e', '#94a3b8'];
+
+      if (chartFaixasInstance) {
+        chartFaixasInstance.data.datasets[0].data = faixaData;
+        chartFaixasInstance.options.plugins.legend.labels.color = textColor;
+        chartFaixasInstance.update();
+      } else {
+        const ctx1 = document.getElementById('chart-faixas').getContext('2d');
+        chartFaixasInstance = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: faixaLabels,
+            datasets: [{
+              data: faixaData,
+              backgroundColor: faixaColors,
+              borderWidth: 2,
+              borderColor: document.documentElement.classList.contains('dark') ? '#0f172a' : '#ffffff',
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            onClick: (evt, elements) => {
+              if (elements.length > 0) {
+                const idx = elements[0].index;
+                const clickedKey = faixaKeys[idx];
+                const selectFaixa = document.getElementById('filter-faixa');
+                selectFaixa.value = selectFaixa.value === clickedKey ? '' : clickedKey;
+                state.faixa = selectFaixa.value;
+                state.page = 1;
+                applyFiltersAndSort();
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: textColor,
+                  padding: 14,
+                  usePointStyle: true,
+                  font: { family: 'Inter', size: 11, weight: '600' }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => {
+                    const val = ctx.raw;
+                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                    const pct = total > 0 ? ((val / total) * 100).toFixed(1).replace('.', ',') : '0,0';
+                    return ` ${ctx.label}: ${val} bairros (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 2. Ranking de Subprefeituras (calculado sobre a base geral ou filtrada por faixa/busca)
+      const subMap = new Map();
+      ALL_RECORDS.forEach(r => {
+        if (r.idh === null || r.idh === undefined) return;
+        if (!subMap.has(r.subprefeitura)) {
+          subMap.set(r.subprefeitura, { sum: 0, count: 0 });
+        }
+        const entry = subMap.get(r.subprefeitura);
+        entry.sum += r.idh;
+        entry.count += 1;
+      });
+
+      let subArr = [...subMap.entries()].map(([name, obj]) => ({
+        name,
+        avg: obj.sum / obj.count,
+        count: obj.count
+      }));
+
+      subArr.sort((a, b) => b.avg - a.avg);
+
+      if (state.chartSubMode === 'top10') {
+        subArr = subArr.slice(0, 10);
+      } else if (state.chartSubMode === 'bottom10') {
+        subArr = subArr.slice(-10).reverse();
+      }
+
+      const subLabels = subArr.map(s => s.name);
+      const subValues = subArr.map(s => Number(s.avg.toFixed(3)));
+      const subColors = subArr.map(s => {
+        if (state.subprefeitura === s.name) return '#6366f1';
+        if (s.avg >= 0.800) return '#10b981';
+        return '#3b82f6';
+      });
+
+      if (chartSubInstance) {
+        chartSubInstance.data.labels = subLabels;
+        chartSubInstance.data.datasets[0].data = subValues;
+        chartSubInstance.data.datasets[0].backgroundColor = subColors;
+        chartSubInstance.options.scales.x.ticks.color = textColor;
+        chartSubInstance.options.scales.y.ticks.color = textColor;
+        chartSubInstance.options.scales.x.grid.color = gridColor;
+        chartSubInstance.update();
+      } else {
+        const ctx2 = document.getElementById('chart-subprefeituras').getContext('2d');
+        chartSubInstance = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: subLabels,
+            datasets: [{
+              label: 'IDH Médio dos Bairros',
+              data: subValues,
+              backgroundColor: subColors,
+              borderRadius: 6,
+              maxBarThickness: 18
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (evt, elements) => {
+              if (elements.length > 0) {
+                const idx = elements[0].index;
+                const clickedSub = chartSubInstance.data.labels[idx];
+                const selectSub = document.getElementById('filter-subprefeitura');
+                selectSub.value = selectSub.value === clickedSub ? '' : clickedSub;
+                state.subprefeitura = selectSub.value;
+                populateDistritos(state.subprefeitura);
+                state.page = 1;
+                applyFiltersAndSort();
+              }
+            },
+            scales: {
+              x: {
+                min: 0.65,
+                max: 0.96,
+                ticks: {
+                  color: textColor,
+                  font: { family: 'Inter', size: 11 },
+                  callback: (val) => val.toFixed(2).replace('.', ',')
+                },
+                grid: { color: gridColor }
+              },
+              y: {
+                ticks: {
+                  color: textColor,
+                  autoSkip: false,
+                  font: { family: 'Inter', size: 10.5, weight: '500' }
+                },
+                grid: { display: false }
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => ` IDH Médio: ${ctx.raw.toFixed(3).replace('.', ',')}`
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DA TABELA E PAGINAÇÃO
+    // =========================================================================
+    function renderTable() {
+      const tbody = document.getElementById('table-body');
+      const total = state.filtered.length;
+
+      if (total === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-12 px-4 text-center text-slate-500 dark:text-slate-400">
+              <p class="text-base font-semibold">Nenhum bairro encontrado para os filtros selecionados.</p>
+              <p class="text-xs mt-1">Tente ajustar os termos de busca ou limpar os filtros.</p>
+            </td>
+          </tr>
+        `;
+        document.getElementById('table-status').textContent = '0 bairros encontrados';
+        document.getElementById('pagination-bar').classList.add('hidden');
+        return;
+      }
+
+      const showAll = state.pageSize === 'ALL';
+      const pageSize = showAll ? total : Number(state.pageSize);
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (state.page > totalPages) state.page = totalPages;
+
+      const startIdx = (state.page - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, total);
+      const slice = state.filtered.slice(startIdx, endIdx);
+
+      // Atualização de textos de status e paginação
+      document.getElementById('table-status').textContent =
+        `Mostrando ${(startIdx + 1).toLocaleString('pt-BR')} a ${endIdx.toLocaleString('pt-BR')} de ${total.toLocaleString('pt-BR')} bairros`;
+
+      const paginationBar = document.getElementById('pagination-bar');
+      if (showAll || totalPages <= 1) {
+        paginationBar.classList.add('hidden');
+      } else {
+        paginationBar.classList.remove('hidden');
+        document.getElementById('pagination-info').textContent = `Página ${state.page} de ${totalPages}`;
+        document.getElementById('page-indicator').textContent = `${state.page} / ${totalPages}`;
+        document.getElementById('btn-first-page').disabled = state.page === 1;
+        document.getElementById('btn-prev-page').disabled = state.page === 1;
+        document.getElementById('btn-next-page').disabled = state.page === totalPages;
+        document.getElementById('btn-last-page').disabled = state.page === totalPages;
+      }
+
+      // Renderização performática via string única
+      const rowsHtml = slice.map((item, i) => {
+        const rank = startIdx + i + 1;
+        const pctWidth = item.idh !== null ? Math.min(100, Math.max(8, ((item.idh - 0.5) / 0.5) * 100)) : 0;
+        const barColor = getBarColor(item.faixaKey);
+
+        return `
+          <tr class="hover:bg-indigo-50/50 dark:hover:bg-slate-800/60 transition-colors">
+            <td class="py-3 px-4 text-center text-xs font-mono text-slate-400 dark:text-slate-500">${rank}</td>
+            <td class="py-3 px-4 font-semibold text-slate-900 dark:text-slate-100">${item.bairro}</td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-300">${item.distrito}</td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-500 dark:text-slate-400">${formatIdh(item.distritoIdh)}</td>
+            <td class="py-3 px-4 text-slate-600 dark:text-slate-300">${item.subprefeitura}</td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <span class="font-mono font-bold text-slate-900 dark:text-white w-12">${formatIdh(item.idh)}</span>
+                <div class="flex-1 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden min-w-[70px]">
+                  <div class="h-full ${barColor} rounded-full" style="width: ${pctWidth}%"></div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${getBadgeHtml(item.faixaKey, item.faixaLabel)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.innerHTML = rowsHtml;
+    }
+
+    // =========================================================================
+    // EXPORTAÇÃO CSV E DOWNLOAD DO ARQUIVO HTML AUTÔNOMO
+    // =========================================================================
+    function exportFilteredToCSV() {
+      const headers = ['Posicao', 'Bairro', 'Distrito', 'IDH_Distrito', 'Subprefeitura', 'IDH_Bairro', 'Faixa_PNUD'];
+      const rows = state.filtered.map((r, idx) => [
+        idx + 1,
+        `"${r.bairro.replace(/"/g, '""')}"`,
+        `"${r.distrito.replace(/"/g, '""')}"`,
+        r.distritoIdh !== null ? r.distritoIdh.toFixed(3).replace('.', ',') : '',
+        `"${r.subprefeitura.replace(/"/g, '""')}"`,
+        r.idh !== null ? r.idh.toFixed(3).replace('.', ',') : '',
+        `"${r.faixaLabel}"`
+      ].join(';'));
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `idh_bairros_sao_paulo_${state.filtered.length}_registros.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`CSV exportado com ${state.filtered.length.toLocaleString('pt-BR')} registros!`);
+    }
+
+    function downloadStandaloneHTML() {
+      const docHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'dashboard_idh_bairros_sao_paulo.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Arquivo HTML autônomo baixado com sucesso!');
+    }
+
+    // =========================================================================
+    // EVENTOS E INICIALIZAÇÃO
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      populateSubprefeituras();
+      populateDistritos();
+
+      // Busca instantânea
+      document.getElementById('filter-search').addEventListener('input', (e) => {
+        state.search = e.target.value;
+        state.page = 1;
+        applyFiltersAndSort();
+      });
+
+      // Filtro Subprefeitura (cascata para Distritos)
+      document.getElementById('filter-subprefeitura').addEventListener('change', (e) => {
+        state.subprefeitura = e.target.value;
+        populateDistritos(state.subprefeitura);
+        state.page = 1;
+        applyFiltersAndSort();
+      });
+
+      // Filtro Distrito
+      document.getElementById('filter-distrito').addEventListener('change', (e) => {
+        state.distrito = e.target.value;
+        state.page = 1;
+        applyFiltersAndSort();
+      });
+
+      // Filtro Faixa PNUD
+      document.getElementById('filter-faixa').addEventListener('change', (e) => {
+        state.faixa = e.target.value;
+        state.page = 1;
+        applyFiltersAndSort();
+      });
+
+      // Limpar Filtros
+      document.getElementById('btn-reset-filters').addEventListener('click', () => {
+        state.search = '';
+        state.subprefeitura = '';
+        state.distrito = '';
+        state.faixa = '';
+        state.page = 1;
+        document.getElementById('filter-search').value = '';
+        document.getElementById('filter-subprefeitura').value = '';
+        populateDistritos('');
+        document.getElementById('filter-faixa').value = '';
+        applyFiltersAndSort();
+        showToast('Filtros redefinidos.');
+      });
+
+      // Ordenação por coluna
+      document.querySelectorAll('th[data-sort]').forEach(th => {
+        th.addEventListener('click', () => {
+          const col = th.getAttribute('data-sort');
+          if (state.sortCol === col) {
+            state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.sortCol = col;
+            state.sortDir = (col === 'idh' || col === 'distritoIdh') ? 'desc' : 'asc';
+          }
+          state.page = 1;
+          applyFiltersAndSort();
+        });
+      });
+
+      // Tamanho da página
+      document.getElementById('page-size').addEventListener('change', (e) => {
+        state.pageSize = e.target.value;
+        state.page = 1;
+        renderTable();
+      });
+
+      // Controles de paginação
+      document.getElementById('btn-first-page').addEventListener('click', () => {
+        state.page = 1;
+        renderTable();
+      });
+      document.getElementById('btn-prev-page').addEventListener('click', () => {
+        if (state.page > 1) {
+          state.page--;
+          renderTable();
+        }
+      });
+      document.getElementById('btn-next-page').addEventListener('click', () => {
+        const totalPages = Math.ceil(state.filtered.length / Number(state.pageSize));
+        if (state.page < totalPages) {
+          state.page++;
+          renderTable();
+        }
+      });
+      document.getElementById('btn-last-page').addEventListener('click', () => {
+        state.page = Math.ceil(state.filtered.length / Number(state.pageSize));
+        renderTable();
+      });
+
+      // Modo de exibição do gráfico de Subprefeituras
+      document.getElementById('chart-sub-mode').addEventListener('change', (e) => {
+        state.chartSubMode = e.target.value;
+        updateCharts();
+      });
+
+      // Alternar Tema Claro / Escuro
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        const html = document.documentElement;
+        html.classList.toggle('dark');
+        if (chartFaixasInstance) {
+          chartFaixasInstance.data.datasets[0].borderColor = html.classList.contains('dark') ? '#0f172a' : '#ffffff';
+        }
+        updateCharts();
+      });
+
+      // Exportações
+      document.getElementById('btn-export-csv').addEventListener('click', exportFilteredToCSV);
+      document.getElementById('btn-download-html').addEventListener('click', downloadStandaloneHTML);
+
+      // Renderização Inicial
+      applyFiltersAndSort();
+    });
+  </script>
+</body>
+</html>
